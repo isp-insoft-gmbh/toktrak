@@ -14,6 +14,8 @@ and rollback policy.
 - Node.js for the shown secret-generation command.
 - Credentials for the configured OCI image repository.
 - A reverse proxy with public TLS.
+- Outbound HTTPS to the OIDC discovery URL and its advertised token and JWKS
+  endpoints; login requires these connections.
 - Outbound HTTPS to `api.frankfurter.dev` for EUR exchange-rate refresh; USD
   dashboards continue without it.
 - A durable volume writable by mapped container root and covered by the
@@ -63,6 +65,17 @@ downloads; production accepts HTTPS, plus local HTTP for verification only.
 `TOKTRAK_SESSION_SECRET` signs login cookies. `TOKTRAK_TOKEN_PEPPER` hashes
 tracker tokens and must remain stable; changing it invalidates every tracker
 token. Never set `TOKTRAK_DEV_AUTH` in production.
+
+### SSO setup
+
+Register the public origin's `/oauth/callback` as the OIDC client's redirect
+URI, for example `https://toktrak.isp-insoft.de/oauth/callback`. TokTrak
+requests `openid email profile` using authorization code flow with PKCE S256.
+
+The provider must issue RS256-signed ID tokens containing `name`, `email`,
+`email_verified=true`, and the Google-style hosted-domain claim `hd`. Both the
+email domain and `hd` must match `TOKTRAK_ALLOWED_DOMAIN`; a generic OIDC
+provider without `hd` cannot authenticate users, even with a verified email.
 
 ## Deploy
 
