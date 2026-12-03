@@ -64,6 +64,18 @@ export function updatePlugins(configuration, releases) {
   return { ...configuration, plugins };
 }
 
+export function replacePluginPins(source, current, updated) {
+  for (const [index, pin] of current.entries()) {
+    if (pin === updated[index]) continue;
+    const literal = JSON.stringify(pin);
+    if (!source.includes(literal) || source.indexOf(literal) !== source.lastIndexOf(literal)) {
+      throw new Error(`expected a unique literal for dprint plugin: ${pin}`);
+    }
+    source = source.replace(literal, JSON.stringify(updated[index]));
+  }
+  return source;
+}
+
 async function download(url, bytesMax, hash) {
   const response = await fetch(url, { signal: AbortSignal.timeout(120_000) });
   if (!response.ok || !response.body) throw new Error(`dprint plugin fetch failed: ${url} (${response.status})`);
@@ -110,7 +122,7 @@ async function main() {
   } else if (process.argv[2] === "--dry-run") {
     console.log(`Would update: ${updated.plugins.join(", ")}`);
   } else {
-    await writeFile(CONFIG, `${JSON.stringify(updated, null, 2)}\n`);
+    await writeFile(CONFIG, replacePluginPins(source, configuration.plugins, updated.plugins));
     console.log(`Updated: ${updated.plugins.join(", ")}`);
   }
 }
