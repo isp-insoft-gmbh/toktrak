@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { updatePlugins } from "./update-dprint.mjs";
+import { replacePluginPins, updatePlugins } from "./update-dprint.mjs";
 
 const names = ["markdown", "biome", "exec", "pretty_yaml", "toml", "malva", "markup_fmt", "dockerfile"];
 const community = new Set(["pretty_yaml", "malva", "markup_fmt"]);
@@ -34,6 +34,13 @@ test("given_pinnedPlugins_when_updatingToNewReleases_then_preservesConfigAndPair
   assert.deepEqual(updated.plugins.slice(1), original.plugins.slice(1));
   assert.equal(updated.plugins.length, original.plugins.length);
   assert.notEqual(updated, original);
+});
+
+test("given_formattedConfig_when_replacingPins_then_onlyChangedLiteralsDiffer", () => {
+  const source = '{\r\n  "excludes": ["a", "b"],\r\n  "plugins": ["old", "same"]\r\n}\r\n';
+  assert.equal(replacePluginPins(source, ["old", "same"], ["new", "same"]), source.replace('"old"', '"new"'));
+  assert.throws(() => replacePluginPins(source, ["a", "missing"], ["b", "new"]), /unique literal/);
+  assert.throws(() => replacePluginPins(source.replace('"a"', '"old"'), ["old"], ["new"]), /unique literal/);
 });
 
 test("given_sameVersionWithDifferentHash_when_updating_then_rejectsMutableRelease", () => {
