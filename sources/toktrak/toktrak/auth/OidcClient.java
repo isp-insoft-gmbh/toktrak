@@ -111,8 +111,10 @@ public final class OidcClient {
                 challenge,
                 "code_challenge_method",
                 "S256"));
+    String existingQuery = metadata.authorizationEndpoint.getRawQuery();
+    String separator = existingQuery == null ? "?" : existingQuery.isEmpty() ? "" : "&";
     return new Authorization(
-        URI.create(metadata.authorizationEndpoint + "?" + query),
+        URI.create(metadata.authorizationEndpoint + separator + query),
         new Transaction(state, nonce, verifier));
   }
 

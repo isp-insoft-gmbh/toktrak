@@ -119,6 +119,61 @@ final class OidcClientTest {
   }
 
   @Test
+  void
+      given_authorizationEndpointQuery_when_beginningLogin_then_preservesProviderAndOAuthParameters()
+          throws Exception {
+    var endpointQuery = new AtomicReference<>("?tenant=example%2Fteam&prompt=login");
+    HttpServer provider =
+        HttpServer.create(new InetSocketAddress(InetAddress.ofLiteral("127.0.0.1"), 0), 16);
+    String issuer = "http://127.0.0.1:" + provider.getAddress().getPort();
+    provider.createContext(
+        "/.well-known/openid-configuration",
+        exchange ->
+            json(
+                exchange,
+                Json.write(
+                    Map.of(
+                        "issuer", issuer,
+                        "authorization_endpoint", issuer + "/authorize" + endpointQuery.get(),
+                        "token_endpoint", issuer + "/token",
+                        "jwks_uri", issuer + "/jwks"))));
+    provider.start();
+    try {
+      var client =
+          new OidcClient(
+              URI.create(issuer + "/.well-known/openid-configuration"),
+              "client",
+              "secret",
+              "example.com",
+              ClockSource.fixed(NOW));
+      URI callback = URI.create("http://127.0.0.1/callback");
+      for (String suffix : java.util.List.of("?tenant=example%2Fteam&prompt=login", "?", "")) {
+        endpointQuery.set(suffix);
+        OidcClient.Authorization authorization = client.begin(callback);
+        Map<String, String> query = OidcClient.parseForm(authorization.redirectUri().getRawQuery());
+        assertEquals("client", query.get("client_id"));
+        assertEquals(callback.toString(), query.get("redirect_uri"));
+        assertEquals("code", query.get("response_type"));
+        assertEquals("openid email profile", query.get("scope"));
+        assertEquals(authorization.transaction().state(), query.get("state"));
+        assertEquals(authorization.transaction().nonce(), query.get("nonce"));
+        assertEquals("S256", query.get("code_challenge_method"));
+        if (suffix.contains("tenant")) {
+          assertEquals("example/team", query.get("tenant"));
+          assertEquals("login", query.get("prompt"));
+          assertTrue(
+              authorization.redirectUri().getRawQuery().startsWith(suffix.substring(1) + "&"));
+          assertEquals(10, query.size());
+        } else {
+          assertEquals(8, query.size());
+        }
+      }
+    } finally {
+      provider.stop(0);
+    }
+  }
+
+  @Test
   void given_fakeProvider_when_idTokenClaimsViolatePolicy_then_rejectsEachClaimViolation()
       throws Exception {
     RSAKey key = rsaKey();

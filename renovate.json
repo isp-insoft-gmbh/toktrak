@@ -16,12 +16,10 @@
       "groupSlug": "java-toolchain"
     },
     {
-      "matchFileNames": ["sources/*-deps.txt"],
-      "groupName": "{{packageFile}}"
-    },
-    {
-      "matchFileNames": ["sources/main-deps.txt", "sources/build-deps.txt", "sources/refaster-deps.txt"],
-      "groupName": "Java application and build dependencies"
+      "matchUpdateTypes": ["minor", "patch", "pin", "digest", "pinDigest"],
+      "groupName": "Routine dependency updates",
+      "groupSlug": "routine-dependencies",
+      "schedule": ["* * * * 1"]
     }
   ],
   "customManagers": [
