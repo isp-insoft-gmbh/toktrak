@@ -66,7 +66,7 @@ public final class HttpSupport {
     assert renderer != null;
     assert model != null;
     byte[] result;
-    try (var output = new BoundedOutputStream(ENCODED_HTML_BYTES_MAX)) {
+    try (var output = new EncodedHtmlOutputStream()) {
       renderer.write(model, Output.of(output, StandardCharsets.UTF_8));
       result = output.toByteArray();
     }
@@ -125,14 +125,8 @@ public final class HttpSupport {
     send(exchange, 200, "text/javascript; charset=utf-8", body.clone());
   }
 
-  private static final class BoundedOutputStream extends OutputStream {
-    private final int limit;
-    private final ByteArrayOutputStream output;
-
-    private BoundedOutputStream(int limit) {
-      this.limit = limit;
-      output = new ByteArrayOutputStream(Math.min(limit, BUFFER_BYTES));
-    }
+  private static final class EncodedHtmlOutputStream extends OutputStream {
+    private final ByteArrayOutputStream output = new ByteArrayOutputStream(BUFFER_BYTES);
 
     @Override
     public void write(int value) throws IOException {
@@ -148,7 +142,7 @@ public final class HttpSupport {
     }
 
     private void requireCapacity(int additional) throws IOException {
-      if (additional > limit - output.size()) {
+      if (additional > ENCODED_HTML_BYTES_MAX - output.size()) {
         throw new EncodedHtmlTooLargeException();
       }
     }
