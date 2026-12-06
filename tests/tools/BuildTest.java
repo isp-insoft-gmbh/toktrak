@@ -95,6 +95,7 @@ public final class BuildTest {
     given_outputSymbolicLinks_when_cleaning_then_removesLinksWithoutTouchingExternalTargets();
     given_runningBuildCommand_when_acquiringBuildLock_then_rejectsCommand();
     given_runningDevelopmentServer_when_requiringExclusiveBuild_then_rejectsCommand();
+    given_avifFileTypeBoxes_when_validatingAsset_then_checksOnlyDeclaredBrands();
     given_validRuntimeAssets_when_buildingBundle_then_returnsCanonicalIndex();
     given_svgSecurityInputs_when_buildingBundle_then_preservesValidationBoundary();
     given_invalidRuntimeAssets_when_buildingBundle_then_returnsActionableErrors();
@@ -1321,6 +1322,40 @@ public final class BuildTest {
     }
   }
 
+  private static void given_avifFileTypeBoxes_when_validatingAsset_then_checksOnlyDeclaredBrands()
+      throws Exception {
+    Path path = Path.of("photo.avif");
+    for (String header :
+        List.of(
+            "\0\0\0\20ftypavif\0\0\0\0",
+            "\0\0\0\0ftypavif\0\0\0\0",
+            "\0\0\0\1ftyp\0\0\0\0\0\0\0\30avif\0\0\0\0",
+            "\0\0\0\24ftypmif1\0\0\0\0avis",
+            "\0\0\0\50ftypmif1\0\0\0\0mif1miafMA1BMA1Amif1avif")) {
+      String type = Build.validateAsset(path, header.getBytes(StandardCharsets.ISO_8859_1));
+      if (!type.equals("image/avif")) throw new AssertionError("unexpected AVIF media type");
+    }
+    for (String header :
+        List.of(
+            "\0\0\0\20ftypmif1avif",
+            "\0\0\0\20ftypmif1\0\0\0\0avif",
+            "\0\0\0\30ftypmif1\0\0\0\0xavifxxx",
+            "\0\0\0\24ftypavif\0\0\0\0",
+            "\0\0\0\21ftypavif\0\0\0\0x",
+            "\377\377\377\377ftypavif\0\0\0\0",
+            "\0\0\0\1ftyp\377\377\377\377\377\377\377\377avif\0\0\0\0",
+            "\0\0\0\1ftyp\0\0\0\0\0\0\0\20")) {
+      try {
+        Build.validateAsset(path, header.getBytes(StandardCharsets.ISO_8859_1));
+        throw new AssertionError("accepted AVIF without a valid file type box");
+      } catch (IllegalStateException expected) {
+        if (!expected.getMessage().contains("photo.avif; regenerate it as a valid AVIF file")) {
+          throw new AssertionError("missing AVIF remediation", expected);
+        }
+      }
+    }
+  }
+
   private static void given_validRuntimeAssets_when_buildingBundle_then_returnsCanonicalIndex()
       throws Exception {
     Path root = Files.createTempDirectory("toktrak-assets-valid-");
@@ -1334,7 +1369,7 @@ public final class BuildTest {
           "RIFF\0\0\0\0WEBP".getBytes(StandardCharsets.ISO_8859_1));
       Files.write(
           publicAssets.resolve("photo.avif"),
-          "\0\0\0\20ftypavif".getBytes(StandardCharsets.ISO_8859_1));
+          "\0\0\0\20ftypavif\0\0\0\0".getBytes(StandardCharsets.ISO_8859_1));
       Files.write(publicAssets.resolve("font.woff2"), "wOF2".getBytes(StandardCharsets.ISO_8859_1));
       Files.writeString(
           publicAssets.resolve("logo.svg"),
