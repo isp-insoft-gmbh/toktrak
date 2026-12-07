@@ -23,13 +23,13 @@
     ]
   },
   "plugins": [
-    "https://plugins.dprint.dev/markdown-0.29.0.wasm@714aea7555dd9831861be466da8b26b2d92316d3cde550ef3e1f63b31f4ea302",
-    "https://plugins.dprint.dev/biome-0.15.8.wasm@8ea1568e91ae4576fbbac2ccc0507084e6cff856c13debc0074fb99541cb1c56",
-    "https://plugins.dprint.dev/exec-0.9.0.json@939c28cce4022e2676ac9596585448c16abee12b8ccb0320a9eb9596ade1c219",
+    "https://plugins.dprint.dev/markdown-0.30.3.wasm@010f17a3372384f29b102906c8c70ce69801cced310ed6b82af18e95b725ca61",
+    "https://plugins.dprint.dev/biome-0.16.1.wasm@547c7dbcd32b79a5d83ef8d8ea122df46a018303ff6670b7be327953370d33dd",
+    "https://plugins.dprint.dev/exec-0.9.1.json@8bf8497228c24dc7701493cdafd4179dfbcdddbee50a27a8da744ebcca1819e7",
     "https://plugins.dprint.dev/g-plane/pretty_yaml-v0.6.0.wasm@40a2fdda7040317eb1b23520f3a00769a5571eedb049c4ca9175c1b9eeba01ae",
-    "https://plugins.dprint.dev/toml-0.10.0.wasm@0a8af7f5fe70c7ec652d77198867b2a97a1e690d5f3697542c603610aa47d3b3",
+    "https://plugins.dprint.dev/toml-0.11.3.wasm@7dc6be89a3ecdce3297c95d0ef49e5776426e092a73dc4669e225e60c2683510",
     "https://plugins.dprint.dev/g-plane/malva-v0.16.1.wasm@ea107342885e7a337b5da1ddf67101400e2621732556ec761f66d00208e74453",
     "https://plugins.dprint.dev/g-plane/markup_fmt-v0.28.0.wasm@7d6dd96f55414ebef9ba1cada52d3ab6889166f3de87610136e8c7955b162cf7",
-    "https://plugins.dprint.dev/dockerfile-0.8.0.wasm@6de480ddc970b63d6b2abb5f5eef9968c027669757967bf3688858c98a2fc84c"
+    "https://plugins.dprint.dev/dockerfile-0.11.0.wasm@be37e190b85807e5982ab4095e5cbfbdc476ef4a5779b726c1f979130dc15f3b"
   ]
 }
