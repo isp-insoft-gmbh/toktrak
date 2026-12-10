@@ -1,4 +1,4 @@
-FROM docker.io/library/amazoncorretto:27-jdk@sha256:7ea74bb42ee0f34bfd69052476a3e7f27d152d1f5b3bff966cde2c890f6e994a AS build
+FROM docker.io/library/amazoncorretto:27-jdk@sha256:956d3f9c9177de6ccb86a48a81e7513f487d3b5d7a585124fe87e8a82506b0c2 AS build
 RUN dnf install -y binutils && dnf clean all
 WORKDIR /src
 COPY CHANGELOG.md CHANGELOG.md
