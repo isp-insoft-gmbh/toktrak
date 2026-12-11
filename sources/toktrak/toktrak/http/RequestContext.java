@@ -38,12 +38,11 @@ public record RequestContext(
     assert context != null;
     assert action != null;
     assert !CURRENT.isBound();
-    var result = new Result<T>();
     try {
-      ScopedValue.where(CURRENT, context)
-          .run(() -> {
+      return ScopedValue.where(CURRENT, context)
+          .call(() -> {
             try {
-              result.value = action.get();
+              return action.get();
             } catch (IOException exception) {
               throw new RequestIOException(exception);
             }
@@ -51,16 +50,11 @@ public record RequestContext(
     } catch (RequestIOException exception) {
       throw new IOException(exception.getCause().getMessage(), exception);
     }
-    return result.value;
   }
 
   @FunctionalInterface
   public interface ThrowingSupplier<T> {
     T get() throws IOException;
-  }
-
-  private static final class Result<T> {
-    private T value;
   }
 
   private static final class RequestIOException extends RuntimeException {
