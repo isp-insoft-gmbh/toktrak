@@ -129,6 +129,23 @@ test("given_sameHost_when_environmentVersionsDiffer_then_stillComparable", (cont
   assert.equal(compareRuns(base, candidate, true)[0].verdict, "suspect");
 });
 
+test("given_changedJmhVersion_when_comparedAndConfirmed_then_regressionRemainsComparableWithCaveat", (context) => {
+  const { base, candidate } = runs(context);
+  writeHost(base, { hostKey, jmhVersion: "1.37" });
+  writeHost(candidate, { hostKey, jmhVersion: "1.38" });
+  writeFileSync(join(candidate, "replay/result.json"), JSON.stringify([{ ...result(3), jmhVersion: "1.38" }]));
+  const first = compareRuns(base, candidate, true);
+  assert.equal(first[0].verdict, "suspect");
+  const confirmation = compareRuns(base, candidate, true);
+  assert.throws(
+    () => report(base, candidate, first, confirmation, "base", "candidate"),
+    /confirmed gross performance regression/,
+  );
+  const document = JSON.parse(readFileSync(join(candidate, "comparison.json"), "utf8"));
+  assert.equal(document.measurements[0].verdict, "regression");
+  assert.deepEqual(document.environmentCaveats, [{ field: "jmhVersion", base: "1.37", candidate: "1.38" }]);
+});
+
 test("given_changedEnvironment_when_reported_then_caveatsRetainedWithoutInvalidatingComparison", (context) => {
   const { base, candidate } = runs(context);
   writeHost(base, { hostKey, javaVersion: "26", nodeVersion: "26", gitSha: "base" });

@@ -73,7 +73,6 @@ function identity(directory) {
 }
 
 const settings = [
-  "jmhVersion",
   "benchmark",
   "mode",
   "threads",
