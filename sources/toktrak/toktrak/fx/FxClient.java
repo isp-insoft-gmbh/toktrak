@@ -26,7 +26,7 @@ public final class FxClient {
     this.client =
         HttpClient.newBuilder()
             .connectTimeout(Duration.ofSeconds(10))
-            .followRedirects(HttpClient.Redirect.NORMAL)
+            .followRedirects(HttpClient.Redirect.NEVER)
             .build();
     this.uri = Objects.requireNonNull(uri, "uri");
   }
