@@ -181,10 +181,13 @@ repository-wide checks. `verify` also links and checks the production runtime.
 `ci` also checks Refaster conformance and coverage floors, and requires a clean
 Git tree. `check` already includes Markdown lint and tracker JavaScript lint.
 The external `isp-golem-xiv` App validates `.golems/` definitions and owns
-harness authentication. Tracker tests exercise the host's native scheduler on
-Linux, macOS, and Windows; all three matrix jobs must pass before the required
-`CI / ci` gate succeeds. Format changes explicitly with `mise run fmt
-[paths...]`.
+harness authentication. Tracker tests exercise the host's native scheduler. Core
+CI always runs them on Linux. Pull requests run the additional Linux, macOS, and
+Windows tracker matrix only when changed paths select it; production container,
+performance, and PIT jobs are also path-selected. Unknown paths and shared
+toolchain changes select every check. The required `CI / ci` gate accepts
+unselected jobs being skipped, but rejects failed or skipped selected jobs.
+Format changes explicitly with `mise run fmt [paths...]`.
 
 Dprint plugins in `dprint.json` are versioned and SHA-256 pinned. The weekly
 `.github/workflows/dprint.yml` workflow (also manually dispatchable) checks for
