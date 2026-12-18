@@ -101,6 +101,18 @@ final class UsageInsightsFactory {
 
   private UsageInsightsFactory() {}
 
+  private enum MixPeriod {
+    WEEK("week"),
+    MONTH("month"),
+    YEAR("year");
+
+    private final String noun;
+
+    MixPeriod(String noun) {
+      this.noun = noun;
+    }
+  }
+
   /// One canonical daily row reduced to what the insight charts need.
   private record Day(
       UserKey owner,
@@ -541,20 +553,20 @@ final class UsageInsightsFactory {
 
   private static StackedRows modelMix(
       List<Day> days, UsageRange range, BigDecimal total, DashboardCurrency currency, FxRate rate) {
-    String periodName =
+    MixPeriod period =
         range.days() <= MIX_WEEKLY_DAYS_MAX
-            ? "week"
-            : range.days() <= MIX_MONTHLY_DAYS_MAX ? "month" : "year";
+            ? MixPeriod.WEEK
+            : range.days() <= MIX_MONTHLY_DAYS_MAX ? MixPeriod.MONTH : MixPeriod.YEAR;
     var totals = new HashMap<String, BigDecimal>();
     var periods = new TreeMap<LocalDate, Map<String, BigDecimal>>();
     for (Day day : days) {
-      LocalDate period =
-          switch (periodName) {
-            case "week" -> Bucket.WEEK.start(day.date());
-            case "month" -> day.date().withDayOfMonth(1);
-            default -> day.date().withDayOfYear(1);
+      LocalDate start =
+          switch (period) {
+            case WEEK -> Bucket.WEEK.start(day.date());
+            case MONTH -> day.date().withDayOfMonth(1);
+            case YEAR -> day.date().withDayOfYear(1);
           };
-      Map<String, BigDecimal> mix = periods.computeIfAbsent(period, key -> new HashMap<>());
+      Map<String, BigDecimal> mix = periods.computeIfAbsent(start, key -> new HashMap<>());
       for (Map.Entry<String, BigDecimal> model : day.models().entrySet()) {
         mix.merge(model.getKey(), model.getValue(), BigDecimal::add);
         totals.merge(model.getKey(), model.getValue(), BigDecimal::add);
@@ -562,12 +574,12 @@ final class UsageInsightsFactory {
     }
     SeriesGrouping series = SeriesGrouping.of(totals, SERIES_MAX);
     var rows = new ArrayList<StackedRow>();
-    for (Map.Entry<LocalDate, Map<String, BigDecimal>> period : periods.entrySet()) {
-      BigDecimal periodTotal = Statistics.sum(period.getValue().values());
+    for (Map.Entry<LocalDate, Map<String, BigDecimal>> entry : periods.entrySet()) {
+      BigDecimal periodTotal = Statistics.sum(entry.getValue().values());
       if (periodTotal.signum() == 0) continue;
       var segments = new ArrayList<Segment>();
       BigDecimal offset = BigDecimal.ZERO;
-      List<BigDecimal> costs = series.costs(period.getValue());
+      List<BigDecimal> costs = series.costs(entry.getValue());
       for (int index = 0; index < series.size(); index++) {
         String name = modelName(series, index);
         BigDecimal cost = costs.get(index);
@@ -578,7 +590,7 @@ final class UsageInsightsFactory {
                 offset.stripTrailingZeros().toPlainString(),
                 width.stripTrailingZeros().toPlainString(),
                 "series-" + (index + 1),
-                periodLabel(periodName, period.getKey())
+                periodLabel(period, entry.getKey())
                     + " · "
                     + name
                     + " · "
@@ -591,7 +603,7 @@ final class UsageInsightsFactory {
       }
       rows.add(
           new StackedRow(
-              periodLabel(periodName, period.getKey()),
+              periodLabel(period, entry.getKey()),
               UsageChartsFactory.exact(periodTotal),
               segments));
     }
@@ -608,7 +620,7 @@ final class UsageInsightsFactory {
     }
     assert Statistics.sum(legendCosts).compareTo(total) == 0;
     return new StackedRows(
-        periodName,
+        period.noun,
         rows,
         legend,
         List.of(
@@ -989,11 +1001,11 @@ final class UsageInsightsFactory {
     return Statistics.percent(value, total, 1).toPlainString() + "%";
   }
 
-  private static String periodLabel(String periodName, LocalDate start) {
-    return switch (periodName) {
-      case "week" -> "Week of " + WEEK.format(start);
-      case "month" -> MONTH.format(start);
-      default -> Integer.toString(start.getYear());
+  private static String periodLabel(MixPeriod period, LocalDate start) {
+    return switch (period) {
+      case WEEK -> "Week of " + WEEK.format(start);
+      case MONTH -> MONTH.format(start);
+      case YEAR -> Integer.toString(start.getYear());
     };
   }
 
