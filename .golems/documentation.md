@@ -6,7 +6,6 @@ effort: medium
 owner: bugabinga
 schedule: [thu]
 branch: golem/documentation
-runner: ubuntu-26.04
 timeout: "45m"
 verify: mise run verify
 ---
