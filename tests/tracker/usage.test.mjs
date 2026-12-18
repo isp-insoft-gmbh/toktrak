@@ -76,7 +76,17 @@ async function runTracker(
 ) {
   const bootstrap = path.join(commandDirectory, "runtime-bootstrap.mjs");
   const scheduledNode = path.join(commandDirectory, path.basename(process.execPath));
-  await writeFile(bootstrap, `process.execPath = ${JSON.stringify(scheduledNode)};\n`);
+  await writeFile(
+    bootstrap,
+    `process.execPath = ${JSON.stringify(scheduledNode)};\n` +
+      `if (process.env.FAKE_NOW) {\n` +
+      `  const RealDate = Date;\n` +
+      `  globalThis.Date = class extends RealDate {\n` +
+      `    constructor(...args) { super(...(args.length ? args : [process.env.FAKE_NOW])); }\n` +
+      `    static now() { return RealDate.parse(process.env.FAKE_NOW); }\n` +
+      `  };\n` +
+      `}\n`,
+  );
   const environment = {
     ...process.env,
     PATH: `${commandDirectory}${path.delimiter}${process.env.PATH ?? ""}`,
@@ -294,7 +304,29 @@ async function prepareTracker(context, accept) {
       undefined,
       extraEnvironment,
     );
-  return { uploads, run, marker: path.join(directory, "usage-repair-revision") };
+  return {
+    uploads,
+    run,
+    marker: path.join(directory, "usage-repair-revision"),
+    commandLog: path.join(directory, "ccusage.log"),
+  };
+}
+
+for (const [calendar, timezone, now, expected] of [
+  ["losAngeles", "America/Los_Angeles", "2026-08-16T06:30:00Z", "20260809"],
+  ["tokyo", "Asia/Tokyo", "2026-01-01T15:30:00Z", "20251227"],
+]) {
+  test(`given_${calendar}Calendar_when_collectingAcrossUtcDateBoundary_then_usesLocalSinceDate`, async (context) => {
+    const { run, marker, commandLog } = await prepareTracker(context, () => true);
+    await writeFile(marker, "1");
+    await run({ TZ: timezone, FAKE_NOW: now });
+    const incremental = (await lines(commandLog)).filter((command) => command.includes("--since"));
+    assert.equal(incremental.length, 3);
+    for (const command of incremental) {
+      assert.ok(command.includes(`--timezone ${timezone}`));
+      assert.ok(command.endsWith(`--since ${expected}`), command);
+    }
+  });
 }
 
 test("given_updatedTrackerWithoutRepair_when_runningDaily_then_uploadsFullOnceAndThenIncrementally", async (context) => {

@@ -519,7 +519,8 @@ async function ccusageEnvironment(fallback) {
 function sinceDate() {
   const date = new Date();
   date.setDate(date.getDate() - 6);
-  return date.toISOString().slice(0, 10).replaceAll("-", "");
+  // Match --timezone: converting to UTC can drop the oldest local day from the window.
+  return localCalendarDate(date).replaceAll("-", "");
 }
 
 async function executeCcusage(commandArguments, full, environment, byAgent = false) {
