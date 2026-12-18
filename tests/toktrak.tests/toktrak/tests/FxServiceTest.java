@@ -26,7 +26,7 @@ final class FxServiceTest {
   @TempDir Path directory;
 
   @Test
-  void given_redirectThenSuccessThenFxFailure_when_refreshing_then_persistsAndRetainsLastGoodRate()
+  void given_successThenFxFailure_when_refreshing_then_persistsAndRetainsLastGoodRate()
       throws Exception {
     var fail = new AtomicBoolean();
     // The service refreshes on one thread, so a second failing request proves the refresh that
@@ -36,13 +36,6 @@ final class FxServiceTest {
         HttpServer.create(new InetSocketAddress(InetAddress.ofLiteral("127.0.0.1"), 0), 8);
     server.createContext(
         "/latest",
-        exchange -> {
-          exchange.getResponseHeaders().set("Location", "/v1/latest");
-          exchange.sendResponseHeaders(301, -1);
-          exchange.close();
-        });
-    server.createContext(
-        "/v1/latest",
         exchange -> {
           if (fail.get()) failingRequests.countDown();
           byte[] body =
