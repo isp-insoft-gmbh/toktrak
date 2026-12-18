@@ -11,6 +11,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
 import java.security.MessageDigest;
 import java.util.HexFormat;
+import java.util.List;
 import java.util.Map;
 import java.util.regex.Pattern;
 import org.junit.jupiter.api.Test;
@@ -56,6 +57,21 @@ final class IdentityHttpTest {
       assertNavigation(signedInHome.body(), "/", "Overview");
       assertTrue(signedInHome.body().contains("EUR unavailable · showing USD"));
       assertFalse(signedInHome.body().contains("href=\"/login\">Sign in</a>"), signedInHome.body());
+      // Choosing EUR before the first exchange-rate refresh keeps every dashboard page in USD.
+      HttpResponse<String> preference =
+          send(client, base.resolve("/?currency=EUR"), "GET", cookie, null, null);
+      assertEquals(303, preference.statusCode());
+      String currency =
+          preference.headers().firstValue("Set-Cookie").orElseThrow().split(";", 2)[0];
+      assertEquals("toktrak_currency=EUR", currency);
+      for (String path : List.of("/", "/visualizations", "/scope")) {
+        HttpResponse<String> eur =
+            send(client, base.resolve(path), "GET", cookie + "; " + currency, null, null);
+        assertEquals(200, eur.statusCode(), path);
+        assertTrue(eur.body().contains("aria-label=\"Show values in EUR\""), eur.body());
+        assertFalse(eur.body().contains("Show values in USD"), eur.body());
+        assertFalse(eur.body().contains("Showing EUR estimates"), eur.body());
+      }
 
       HttpResponse<String> page = send(client, base.resolve("/tokens"), "GET", cookie, null, null);
       assertEquals(200, page.statusCode());
