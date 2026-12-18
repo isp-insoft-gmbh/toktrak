@@ -2,6 +2,7 @@ package toktrak.tests;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+import java.io.IOException;
 import org.junit.jupiter.api.Test;
 import toktrak.http.RequestContext;
 
@@ -36,6 +37,61 @@ final class RequestContextTest {
     assertRejected("tokenId is required", "r", "GET", "/", null, " ", "dev");
     assertRejected("mode exceeds 16 characters", "r", "GET", "/", null, null, "d".repeat(17));
     assertRejected("mode is required", "r", "GET", "/", null, null, " ");
+  }
+
+  @Test
+  void given_context_when_actionReturns_then_bindsContextAndReturnsSameValue() throws IOException {
+    var context = RequestContext.create("GET", "/", "dev");
+    var value = new Object();
+    assertNull(RequestContext.currentOrNull());
+    assertSame(
+        value,
+        RequestContext.with(
+            context,
+            () -> {
+              assertSame(context, RequestContext.currentOrNull());
+              return value;
+            }));
+    assertNull(RequestContext.currentOrNull());
+    assertNull(RequestContext.with(context, () -> null));
+    assertNull(RequestContext.currentOrNull());
+  }
+
+  @Test
+  void given_context_when_actionThrowsIoException_then_preservesFailureAndUnbindsContext() {
+    var context = RequestContext.create("GET", "/", "dev");
+    var failure = new IOException("read failed");
+    IOException exception =
+        assertThrows(
+            IOException.class,
+            () ->
+                RequestContext.with(
+                    context,
+                    () -> {
+                      assertSame(context, RequestContext.currentOrNull());
+                      throw failure;
+                    }));
+    assertEquals("read failed", exception.getMessage());
+    assertSame(failure, exception.getCause().getCause());
+    assertNull(RequestContext.currentOrNull());
+  }
+
+  @Test
+  void given_context_when_actionThrowsRuntimeException_then_propagatesFailureAndUnbindsContext() {
+    var context = RequestContext.create("GET", "/", "dev");
+    var failure = new IllegalStateException("failed");
+    assertSame(
+        failure,
+        assertThrows(
+            IllegalStateException.class,
+            () ->
+                RequestContext.with(
+                    context,
+                    () -> {
+                      assertSame(context, RequestContext.currentOrNull());
+                      throw failure;
+                    })));
+    assertNull(RequestContext.currentOrNull());
   }
 
   private static void assertRejected(
