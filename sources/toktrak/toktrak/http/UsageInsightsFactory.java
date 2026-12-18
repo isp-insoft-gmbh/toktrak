@@ -426,16 +426,6 @@ final class UsageInsightsFactory {
         start = bucket.next(start)) {
       buckets.add(start);
     }
-    var perPerson = new HashMap<UserKey, BigDecimal[]>();
-    for (Map.Entry<UserKey, Map<LocalDate, BigDecimal>> person : personDays.entrySet()) {
-      BigDecimal[] values = new BigDecimal[buckets.size()];
-      java.util.Arrays.fill(values, BigDecimal.ZERO);
-      for (Map.Entry<LocalDate, BigDecimal> day : person.getValue().entrySet()) {
-        int index = buckets.indexOf(bucket.start(day.getKey()));
-        values[index] = values[index].add(day.getValue());
-      }
-      perPerson.put(person.getKey(), values);
-    }
     var everyone =
         personDays.entrySet().stream()
             .map(entry -> Map.entry(entry.getKey(), Statistics.sum(entry.getValue().values())))
@@ -445,6 +435,17 @@ final class UsageInsightsFactory {
                     .thenComparing(entry -> entry.getKey().toString()))
             .toList();
     var ordered = everyone.subList(0, Math.min(everyone.size(), PEOPLE_MAX));
+    // Only individually displayed people need trend buckets; the remainder has no spark.
+    var perPerson = new HashMap<UserKey, BigDecimal[]>();
+    for (Map.Entry<UserKey, BigDecimal> person : ordered) {
+      BigDecimal[] values = new BigDecimal[buckets.size()];
+      java.util.Arrays.fill(values, BigDecimal.ZERO);
+      for (Map.Entry<LocalDate, BigDecimal> day : personDays.get(person.getKey()).entrySet()) {
+        int index = buckets.indexOf(bucket.start(day.getKey()));
+        values[index] = values[index].add(day.getValue());
+      }
+      perPerson.put(person.getKey(), values);
+    }
     var rows = new ArrayList<PersonRow>();
     double barWidth = (double) SPARK_WIDTH / buckets.size();
     // One shared log scale: every trend stays visible and comparable across people.
