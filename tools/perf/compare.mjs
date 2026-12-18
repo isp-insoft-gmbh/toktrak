@@ -73,7 +73,6 @@ function identity(directory) {
 }
 
 const settings = [
-  "jmhVersion",
   "benchmark",
   "mode",
   "threads",
@@ -93,12 +92,18 @@ function requireHostKey(value) {
   return value;
 }
 
-function hostKey(directory) {
+function host(directory) {
   const file = join(directory, "host.json");
   if (!existsSync(file) || statSync(file).size > 16 * 1024) {
     throw new Error(`missing or oversized performance host metadata: ${file}`);
   }
-  return requireHostKey(JSON.parse(readFileSync(file, "utf8")).hostKey);
+  const metadata = JSON.parse(readFileSync(file, "utf8"));
+  requireHostKey(metadata.hostKey);
+  return metadata;
+}
+
+function hostKey(directory) {
+  return host(directory).hostKey;
 }
 
 export function compareRuns(baseDirectory, candidateDirectory, sameFixture) {
@@ -164,11 +169,34 @@ export function confirmed(first, confirmation) {
   });
 }
 
-function report(base, candidate, first, confirmation, baseSha, headSha) {
+export function report(base, candidate, first, confirmation, baseSha, headSha) {
   const results = confirmed(first, confirmation);
-  const baseHostKey = hostKey(base);
-  const candidateHostKey = hostKey(candidate);
-  const document = { schemaVersion: 1, baseSha, headSha, baseHostKey, candidateHostKey, measurements: results };
+  const baseHost = host(base);
+  const candidateHost = host(candidate);
+  const baseHostKey = baseHost.hostKey;
+  const candidateHostKey = candidateHost.hostKey;
+  const environmentCaveats = [
+    "osVersion",
+    "javaVersion",
+    "javaVendor",
+    "jvmName",
+    "nodeVersion",
+    "hyperfineVersion",
+    "jmhVersion",
+  ].flatMap((field) => {
+    const left = baseHost[field] ?? null;
+    const right = candidateHost[field] ?? null;
+    return left === right ? [] : [{ field, base: left, candidate: right }];
+  });
+  const document = {
+    schemaVersion: 1,
+    baseSha,
+    headSha,
+    baseHostKey,
+    candidateHostKey,
+    environmentCaveats,
+    measurements: results,
+  };
   const destination = join(candidate, "comparison.json");
   writeFileSync(destination, JSON.stringify(document, null, 2) + "\n");
   const lines = [
@@ -186,6 +214,30 @@ function report(base, candidate, first, confirmation, baseSha, headSha) {
       `| \`${row.id}\` | ${row.base?.toFixed(3) ?? "n/a"} | ${row.candidate?.toFixed(3) ?? "n/a"} | ${row.unit ?? "n/a"} | ${row.ratio?.toFixed(2) ?? "n/a"}× | ${row.verdict} |`,
     );
   }
+  if (environmentCaveats.length) {
+    lines.push(
+      "",
+      "### Environment caveats",
+      "",
+      "Environment differences do not automatically invalidate comparisons; consider them when interpreting changes.",
+      "",
+      "| Field | Base | Candidate |",
+      "| --- | --- | --- |",
+    );
+    for (const caveat of environmentCaveats) {
+      const cells = [caveat.field, caveat.base ?? "not recorded", caveat.candidate ?? "not recorded"];
+      lines.push(
+        `| ${cells
+          .map((value) =>
+            String(value)
+              .replaceAll("|", "\\|")
+              .replaceAll("`", "'")
+              .replace(/[\r\n]/g, " "),
+          )
+          .join(" | ")} |`,
+      );
+    }
+  }
   lines.push(
     "",
     "Only matching host keys and workloads are comparable. A suspected ≥2× slowdown is confirmed with a second baseline/candidate pair.",
@@ -196,6 +248,7 @@ function report(base, candidate, first, confirmation, baseSha, headSha) {
   console.log(summary);
   if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, summary);
   if (results.some((row) => row.verdict === "regression")) throw new Error("confirmed gross performance regression");
+  return summary;
 }
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === resolve(process.argv[1])) {

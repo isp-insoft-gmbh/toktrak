@@ -16,6 +16,7 @@ import toktrak.json.Json;
 
 public final class FxClient {
   private static final int RESPONSE_BYTES_MAX = 64 * 1024;
+  private static final int RATE_CHARACTERS_MAX = 64;
   private static final Duration REQUEST_TIMEOUT = Duration.ofSeconds(10);
 
   private final HttpClient client;
@@ -75,6 +76,14 @@ public final class FxClient {
       Objects.requireNonNull(eurPerUsd, "eurPerUsd");
       if (eurPerUsd.signum() <= 0 || eurPerUsd.compareTo(BigDecimal.TEN) > 0) {
         throw new IllegalArgumentException("FX rate is invalid");
+      }
+      // The persisted rate is plain decimal text limited to 64 characters. Check before the
+      // refresh expands an untrusted exponent with toPlainString(), which can allocate far more
+      // memory than the bounded provider response. Count the decimal point and leading zero;
+      // integers in the validated range always fit. Use long arithmetic for extreme scales.
+      long decimalCharacters = Math.max(eurPerUsd.precision() + 1L, eurPerUsd.scale() + 2L);
+      if (decimalCharacters > RATE_CHARACTERS_MAX) {
+        throw new IllegalArgumentException("FX rate exceeds storage limit");
       }
     }
   }
