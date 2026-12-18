@@ -6,7 +6,6 @@ effort: high
 owner: bugabinga
 schedule: [sat]
 branch: golem/perf
-runner: ubuntu-26.04
 timeout: "45m"
 verify: mise run verify
 ---

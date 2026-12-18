@@ -5,7 +5,6 @@ model: fable
 effort: medium
 owner: bugabinga
 schedule: [fri]
-runner: ubuntu-26.04
 timeout: "45m"
 verify: mise run verify
 ---

@@ -1,7 +1,6 @@
 ---
 branch: golem/java-canary
 harness: pi
-runner: ubuntu-26.04
 provider: openai-codex
 model: gpt-6.1-sol
 effort: low

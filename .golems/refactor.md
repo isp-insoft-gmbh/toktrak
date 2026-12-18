@@ -6,7 +6,6 @@ effort: high
 owner: bugabinga
 schedule: [fri]
 branch: golem/refactor
-runner: ubuntu-26.04
 timeout: "45m"
 verify: mise run verify
 ---

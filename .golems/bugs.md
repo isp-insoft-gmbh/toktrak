@@ -6,7 +6,6 @@ effort: max
 owner: bugabinga
 schedule: [mon]
 branch: golem/bugs
-runner: ubuntu-26.04
 timeout: "45m"
 verify: mise run verify
 ---
