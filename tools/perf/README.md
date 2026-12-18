@@ -29,19 +29,24 @@ one runner. `tools/perf/compare.mjs` requires matching `hostKey` values before
 comparing JMH measurements by benchmark ID, configuration, source and fixture
 identity. Configuration includes the ordered JVM argument list recorded by JMH:
 changes to heap limits, assertions, collectors, or argument ordering make runs
-not comparable rather than triggering a slowdown failure. Recorded Java and Node
-version differences remain environment caveats, not automatic invalidators.
-Missing or invalid host metadata fails the tooling; differing host keys make the
-workloads not comparable, including on confirmation runs. A slowdown of at least
-2× whose 99.9% error ranges do not overlap is measured again in reverse order;
-only a confirmed slowdown fails CI. Changed or missing workloads are reported as
-not comparable. The benchmark registry and comparison belong to `tools/perf/**`:
+not comparable rather than triggering a slowdown failure. Recorded Java, Node,
+and JMH version differences remain environment caveats, not automatic
+invalidators; a JMH upgrade alone does not hide a confirmed slowdown. Missing or
+invalid host metadata fails the tooling; differing host keys make the workloads
+not comparable, including on confirmation runs. A slowdown of at least 2× whose
+99.9% error ranges do not overlap is measured again in reverse order; only a
+confirmed slowdown fails CI. Changed or missing workloads are reported as not
+comparable. The benchmark registry and comparison belong to `tools/perf/**`:
 adding a benchmark does not require editing the workflow. Include its fixture
 and benchmark source in comparison identity checks when adding a new workload.
 
 PR comparisons write versioned `comparison.json` alongside raw results and
-include both host keys in the JSON and summary. Trunk runs remain observational;
-their raw JMH JSON and `host.json` can feed future history storage and
-visualization. Trunk artifacts currently expire after three days. For cross-run
-analysis compare only matching `hostKey` values and treat recorded environment
+include both host keys in the JSON and summary. Differences in OS version, Java
+runtime/vendor/VM, Node, hyperfine, and JMH versions appear as environment
+caveats in both reports, including values missing from one run. These caveats do
+not change comparability or the slowdown verdict; git SHA differences identify
+the revisions and are not caveats. Trunk runs remain observational; their raw
+JMH JSON and `host.json` can feed future history storage and visualization.
+Trunk artifacts currently expire after three days. For cross-run analysis
+compare only matching `hostKey` values and treat recorded environment
 differences as caveats, not automatic invalidators.

@@ -2127,7 +2127,7 @@ public final class Build {
             + "; replace the symbolic runtime asset with a regular file or directory");
   }
 
-  private static String validateAsset(Path path, byte[] bytes) throws Exception {
+  static String validateAsset(Path path, byte[] bytes) throws Exception {
     assert path != null;
     assert bytes != null && bytes.length <= ASSET_BYTES_MAX;
     String name = path.getFileName().toString();
@@ -2152,14 +2152,7 @@ public final class Build {
       return "image/webp";
     }
     if (name.endsWith(".avif")) {
-      boolean brand = false;
-      for (int offset = 8; offset + 4 <= Math.min(bytes.length, 32); offset++) {
-        if (matches(bytes, offset, "avif") || matches(bytes, offset, "avis")) {
-          brand = true;
-          break;
-        }
-      }
-      if (bytes.length < 12 || !matches(bytes, 4, "ftyp") || !brand) {
+      if (!hasAvifBrand(bytes)) {
         throw new IllegalStateException(
             "invalid AVIF runtime asset: " + path + "; regenerate it as a valid AVIF file");
       }
@@ -2180,6 +2173,28 @@ public final class Build {
     }
     throw new IllegalStateException(
         "unsupported runtime asset: " + path + "; use CSS, JavaScript, SVG, WebP, AVIF, or WOFF2");
+  }
+
+  private static boolean hasAvifBrand(byte[] bytes) {
+    assert bytes != null && bytes.length <= ASSET_BYTES_MAX;
+    if (bytes.length < 16 || !matches(bytes, 4, "ftyp")) return false;
+    long size = Integer.toUnsignedLong(ByteBuffer.wrap(bytes).getInt());
+    int brandOffset = 8;
+    if (size == 1) {
+      size = ByteBuffer.wrap(bytes).getLong(8);
+      brandOffset = 16;
+    } else if (size == 0) {
+      size = bytes.length;
+    }
+    if (size < brandOffset + 8 || size > bytes.length || (size - brandOffset) % 4 != 0) {
+      return false;
+    }
+    for (int offset = brandOffset; offset + 4 <= size; offset += 4) {
+      // The word after the major brand is a minor version, not a compatible brand.
+      if (offset == brandOffset + 4) continue;
+      if (matches(bytes, offset, "avif") || matches(bytes, offset, "avis")) return true;
+    }
+    return false;
   }
 
   private static String validateUtf8(Path path, byte[] bytes) {

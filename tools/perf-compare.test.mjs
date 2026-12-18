@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
-import { compare, compareRuns, confirmed } from "./perf/compare.mjs";
+import { compare, compareRuns, confirmed, report } from "./perf/compare.mjs";
 
 function result(score, scoreError = 0.1, benchmark = "toktrak.perf.CorpusReplayBenchmark.replay") {
   return {
@@ -127,6 +127,63 @@ test("given_sameHost_when_environmentVersionsDiffer_then_stillComparable", (cont
   writeHost(base, { hostKey, javaVersion: "26", nodeVersion: "26", gitSha: "base" });
   writeHost(candidate, { hostKey, javaVersion: "27", nodeVersion: "27", gitSha: "candidate" });
   assert.equal(compareRuns(base, candidate, true)[0].verdict, "suspect");
+});
+
+test("given_changedJmhVersion_when_comparedAndConfirmed_then_regressionRemainsComparableWithCaveat", (context) => {
+  const { base, candidate } = runs(context);
+  writeHost(base, { hostKey, jmhVersion: "1.37" });
+  writeHost(candidate, { hostKey, jmhVersion: "1.38" });
+  writeFileSync(join(candidate, "replay/result.json"), JSON.stringify([{ ...result(3), jmhVersion: "1.38" }]));
+  const first = compareRuns(base, candidate, true);
+  assert.equal(first[0].verdict, "suspect");
+  const confirmation = compareRuns(base, candidate, true);
+  assert.throws(
+    () => report(base, candidate, first, confirmation, "base", "candidate"),
+    /confirmed gross performance regression/,
+  );
+  const document = JSON.parse(readFileSync(join(candidate, "comparison.json"), "utf8"));
+  assert.equal(document.measurements[0].verdict, "regression");
+  assert.deepEqual(document.environmentCaveats, [{ field: "jmhVersion", base: "1.37", candidate: "1.38" }]);
+});
+
+test("given_changedEnvironment_when_reported_then_caveatsRetainedWithoutInvalidatingComparison", (context) => {
+  const { base, candidate } = runs(context);
+  writeHost(base, { hostKey, javaVersion: "26", nodeVersion: "26", gitSha: "base" });
+  writeHost(candidate, { hostKey, javaVersion: "27", nodeVersion: "26", javaVendor: "vendor", gitSha: "candidate" });
+  const rows = compareRuns(base, candidate, true);
+  const summary = report(base, candidate, rows, undefined, "base", "candidate");
+  assert.match(summary, /### Environment caveats/);
+  assert.match(summary, /\| javaVersion \| 26 \| 27 \|/);
+  assert.match(summary, /\| javaVendor \| not recorded \| vendor \|/);
+  assert.doesNotMatch(summary, /\| nodeVersion \|/);
+  const document = JSON.parse(readFileSync(join(candidate, "comparison.json"), "utf8"));
+  assert.deepEqual(document.environmentCaveats, [
+    { field: "javaVersion", base: "26", candidate: "27" },
+    { field: "javaVendor", base: null, candidate: "vendor" },
+  ]);
+  assert.equal(document.measurements[0].verdict, "inconclusive");
+});
+
+test("given_allEnvironmentFieldsChange_when_reported_then_eachCaveatIsEscapedInMarkdown", (context) => {
+  const { base, candidate } = runs(context);
+  const fields = ["osVersion", "javaVersion", "javaVendor", "jvmName", "nodeVersion", "hyperfineVersion", "jmhVersion"];
+  writeHost(base, { hostKey, ...Object.fromEntries(fields.map((field) => [field, "old"])) });
+  writeHost(candidate, { hostKey, ...Object.fromEntries(fields.map((field) => [field, "new|`\nvalue"])) });
+  const summary = report(base, candidate, compareRuns(base, candidate, true), undefined, "base", "candidate");
+  const document = JSON.parse(readFileSync(join(candidate, "comparison.json"), "utf8"));
+  assert.deepEqual(
+    document.environmentCaveats,
+    fields.map((field) => ({ field, base: "old", candidate: "new|`\nvalue" })),
+  );
+  for (const field of fields) assert.ok(summary.includes(`| ${field} | old | new\\|' value |`));
+});
+
+test("given_matchingEnvironment_when_reported_then_noCaveats", (context) => {
+  const { base, candidate } = runs(context);
+  const summary = report(base, candidate, compareRuns(base, candidate, true), undefined, "base", "candidate");
+  assert.doesNotMatch(summary, /Environment caveats/);
+  const document = JSON.parse(readFileSync(join(candidate, "comparison.json"), "utf8"));
+  assert.deepEqual(document.environmentCaveats, []);
 });
 
 test("given_runArtifacts_when_hostMetadataMissingOrInvalid_then_toolingFails", (context) => {
