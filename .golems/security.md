@@ -4,7 +4,6 @@ provider: openai-codex
 model: gpt-6-astra
 effort: max
 owner: bugabinga
-schedule: [tue]
 branch: golem/security
 timeout: "45m"
 verify: mise run verify
