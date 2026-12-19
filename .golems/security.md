@@ -1,7 +1,7 @@
 ---
 harness: codex
 provider: openai-codex
-model: gpt-6-astra
+model: gpt-6.3-astra
 effort: max
 owner: bugabinga
 branch: golem/security

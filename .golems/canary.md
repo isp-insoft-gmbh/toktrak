@@ -2,7 +2,7 @@
 branch: golem/java-canary
 harness: pi
 provider: openai-codex
-model: gpt-6.1-sol
+model: gpt-6.2-sol
 effort: low
 timeout: "10m"
 verify: mise run check
