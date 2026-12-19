@@ -1,7 +1,7 @@
 ---
 harness: pi
 provider: openai-codex
-model: gpt-6.1-sol
+model: gpt-6.2-sol
 effort: high
 owner: bugabinga
 branch: golem/maintenence
