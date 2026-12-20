@@ -4,6 +4,7 @@ provider: openai-codex
 model: gpt-6.2-sol
 effort: high
 owner: bugabinga
+schedule: [sat]
 branch: golem/perf
 timeout: "45m"
 verify: mise run verify
