@@ -1,4 +1,4 @@
-FROM docker.io/library/amazoncorretto:27-jdk@sha256:956d3f9c9177de6ccb86a48a81e7513f487d3b5d7a585124fe87e8a82506b0c2 AS build
+FROM docker.io/library/amazoncorretto:27-jdk@sha256:4f35061303825b9e3f191d84ed24cde7420ca84a718cb4260bbef4d65988a487 AS build
 RUN dnf install -y binutils && dnf clean all
 WORKDIR /src
 COPY CHANGELOG.md CHANGELOG.md
@@ -10,7 +10,7 @@ COPY tools tools
 COPY vendored vendored
 RUN java -ea tools/Build.java prod
 
-FROM docker.io/library/debian@sha256:1c2fd3096624441883bc13fd646c376664b3ee8a990fde0f6246e567349512e9
+FROM docker.io/library/debian@sha256:44d3090379a2b9c3035efbb6c4176fcd8f10c4ee8cb929b545126f6dc320b02f
 ARG VERSION
 ARG REVISION
 ARG DISPLAY_VERSION=dev
