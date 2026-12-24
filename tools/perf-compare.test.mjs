@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
@@ -184,6 +184,23 @@ test("given_matchingEnvironment_when_reported_then_noCaveats", (context) => {
   assert.doesNotMatch(summary, /Environment caveats/);
   const document = JSON.parse(readFileSync(join(candidate, "comparison.json"), "utf8"));
   assert.deepEqual(document.environmentCaveats, []);
+});
+
+test("given_retainedComparisonArtifacts_when_comparedAgain_then_originalMeasurementsRemainUsable", (context) => {
+  const { base, candidate } = runs(context);
+  const first = compareRuns(base, candidate, true);
+  for (const name of ["baseline", "confirmation-baseline", "confirmation-candidate"]) {
+    cpSync(base, join(candidate, name), { recursive: true });
+  }
+  writeFileSync(join(candidate, "summary.md"), "# Performance run\n");
+  report(base, candidate, first, undefined, "base", "candidate");
+  assert.deepEqual(compareRuns(base, candidate, true), first);
+});
+
+test("given_unknownRunEntry_when_compared_then_toolingStillFails", (context) => {
+  const { base, candidate } = runs(context);
+  mkdirSync(join(candidate, "unexpected-benchmark"));
+  assert.throws(() => compareRuns(base, candidate, true), /missing or oversized benchmark result/);
 });
 
 test("given_runArtifacts_when_hostMetadataMissingOrInvalid_then_toolingFails", (context) => {

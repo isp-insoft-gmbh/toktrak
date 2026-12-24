@@ -19,6 +19,15 @@ import { fileURLToPath } from "node:url";
 const root = resolve(import.meta.dirname, "../..");
 const output = join(root, "output");
 const identityFiles = ["tests/corpus/dev.jsonl", "tools/perf/toktrak/perf/CorpusReplayBenchmark.java"];
+// Run-level reports and retained runs are not benchmark result directories.
+const runArtifacts = new Set([
+  "host.json",
+  "summary.md",
+  "comparison.json",
+  "baseline",
+  "confirmation-baseline",
+  "confirmation-candidate",
+]);
 
 function git(...args) {
   return execFileSync("git", args, { cwd: root, encoding: "utf8", timeout: 30_000 }).trim();
@@ -42,7 +51,7 @@ function measurements(directory) {
   const names = readdirSync(directory);
   if (names.length > 130) throw new Error(`too many benchmark entries: ${directory}`);
   for (const name of names) {
-    if (name === "host.json" || name === "summary.md") continue;
+    if (runArtifacts.has(name)) continue;
     const file = join(directory, name, "result.json");
     if (!existsSync(file) || statSync(file).size > 1024 * 1024) {
       throw new Error(`missing or oversized benchmark result: ${file}`);
