@@ -457,14 +457,18 @@ final class UsageInsightsPageTest {
     Path corpus =
         corpus(upload(1, "viewer", "UTC", List.of(daily("2026-07-01", "1", "", "")), List.of()));
     var usage = PageFixture.corpus(directory.resolve("mix"), corpus, UsageFixture.CLOCK);
-    assertTrue(
-        usage.visualizations(custom("2026-04-01", "2026-07-01")).contains("Model mix per week"));
-    assertTrue(
-        usage.visualizations(custom("2026-03-31", "2026-07-01")).contains("Model mix per month"));
-    assertTrue(
-        usage.visualizations(custom("2024-07-01", "2026-07-01")).contains("Model mix per month"));
-    assertTrue(
-        usage.visualizations(custom("2024-06-30", "2026-07-01")).contains("Model mix per year"));
+    String weekly = usage.visualizations(custom("2026-04-01", "2026-07-01"));
+    assertTrue(weekly.contains("Model mix per week"), weekly);
+    assertTrue(weekly.contains("data-usd=\"1\"><span>Week of 29 Jun</span>"), weekly);
+    String monthly = usage.visualizations(custom("2026-03-31", "2026-07-01"));
+    assertTrue(monthly.contains("Model mix per month"), monthly);
+    assertTrue(monthly.contains("data-usd=\"1\"><span>Jul 2026</span>"), monthly);
+    String lastMonthly = usage.visualizations(custom("2024-07-01", "2026-07-01"));
+    assertTrue(lastMonthly.contains("Model mix per month"), lastMonthly);
+    assertTrue(lastMonthly.contains("data-usd=\"1\"><span>Jul 2026</span>"), lastMonthly);
+    String yearly = usage.visualizations(custom("2024-06-30", "2026-07-01"));
+    assertTrue(yearly.contains("Model mix per year"), yearly);
+    assertTrue(yearly.contains("data-usd=\"1\"><span>2026</span>"), yearly);
   }
 
   private static String meter(String width, String value) {
