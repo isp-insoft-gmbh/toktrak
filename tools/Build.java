@@ -121,19 +121,9 @@ public final class Build {
           "corpus-import", "tools/corpus-anonymize.mjs",
           "corpus-shapes", "tools/corpus-shapes.mjs",
           "viz-oracle", "tools/visualizations-oracle.mjs");
-  private static final List<Path> JAVASCRIPT_TEST_SOURCES =
-      List.of(
-          ROOT.resolve("tools/corpus-anonymize.test.mjs"),
-          ROOT.resolve("tools/corpus-shapes.test.mjs"),
-          ROOT.resolve("tools/visualizations-oracle.test.mjs"),
-          ROOT.resolve("tools/dashboard-presentation.test.mjs"),
-          ROOT.resolve("tools/perf-compare.test.mjs"),
-          ROOT.resolve("tools/java-runtime-version.test.mjs"),
-          ROOT.resolve("tools/release-notes.test.mjs"),
-          ROOT.resolve("tools/release-publication.test.mjs"),
-          ROOT.resolve("tools/update-dprint.test.mjs"),
-          ROOT.resolve("tools/workflows.test.mjs"),
-          ROOT.resolve(".claude/skills/file-upload/scripts/upload.test.mjs"));
+  private static final Path TOOL_SOURCES = ROOT.resolve("tools");
+  private static final Path FILE_UPLOAD_TEST_SOURCE =
+      ROOT.resolve(".claude/skills/file-upload/scripts/upload.test.mjs");
   private static final Path ERROR_PRONE_CONFIG = ROOT.resolve("sources/error-prone.cfg");
   private static final Path PMD_CONFIG = ROOT.resolve("sources/pmd.xml");
   private static final Path INTELLIJ_INSPECTIONS = ROOT.resolve("sources/intellij-inspections.txt");
@@ -2619,6 +2609,20 @@ public final class Build {
     runArgFile(javaExecutable(), "run-pmd", arguments);
   }
 
+  private static boolean isJavascriptToolTest(Path path) {
+    return path.equals(FILE_UPLOAD_TEST_SOURCE)
+        || (path.startsWith(TOOL_SOURCES) && path.getFileName().toString().endsWith(".test.mjs"));
+  }
+
+  private static void runJavascriptToolTests() throws Exception {
+    runNodeTests(
+        selectedFiles(
+            List.of(),
+            List.of(TOOL_SOURCES, FILE_UPLOAD_TEST_SOURCE),
+            Build::isJavascriptToolTest,
+            "JavaScript tool test source"));
+  }
+
   private static void runTrackerTests() throws Exception {
     runNodeTests(
         selectedFiles(
@@ -3164,8 +3168,10 @@ public final class Build {
     boolean otherPaths = false;
     for (String requested : paths) {
       Path path = resolveProjectPath(requested);
-      if (JAVASCRIPT_TEST_SOURCES.contains(path)) {
-        sources.add(path);
+      if (isJavascriptToolTest(path) && !Files.isDirectory(path)) {
+        sources.addAll(
+            selectedFiles(
+                List.of(requested), List.of(), Build::isJavascriptToolTest, "test source"));
       } else if (path.startsWith(TRACKER_TEST_SOURCES)) {
         sources.addAll(
             selectedFiles(
@@ -3181,7 +3187,7 @@ public final class Build {
                 List.of(requested),
                 List.of(),
                 candidate ->
-                    JAVASCRIPT_TEST_SOURCES.contains(candidate)
+                    isJavascriptToolTest(candidate)
                         || (candidate.startsWith(TRACKER_TEST_SOURCES)
                             && candidate.getFileName().toString().endsWith(".test.mjs"))
                         || (candidate.startsWith(ROOT.resolve("tests"))
@@ -3205,7 +3211,7 @@ public final class Build {
 
   private static void testAll() throws Exception {
     check();
-    runNodeTests(JAVASCRIPT_TEST_SOURCES);
+    runJavascriptToolTests();
     runTrackerTests();
     runTests(testSelection(List.of()), SnapshotMode.READ_ONLY);
   }
@@ -3329,7 +3335,7 @@ public final class Build {
     }
     check();
     checkRefaster();
-    runNodeTests(JAVASCRIPT_TEST_SOURCES);
+    runJavascriptToolTests();
     runTrackerTests();
     testBuildTool();
     verifyLinkedProductionRuntime();
@@ -5023,7 +5029,7 @@ public final class Build {
   private static List<Path> javaSourcePaths(List<String> paths) throws IOException {
     return selectedFiles(
         paths,
-        List.of(ROOT.resolve("sources"), ROOT.resolve("tests"), ROOT.resolve("tools")),
+        List.of(ROOT.resolve("sources"), ROOT.resolve("tests"), TOOL_SOURCES),
         candidate -> candidate.getFileName().toString().endsWith(".java"),
         "Java source",
         true);

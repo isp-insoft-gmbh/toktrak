@@ -638,16 +638,20 @@ public final class BuildTest {
       }
     }
     List<Path> tools = Build.javascriptTestPathsForTest(List.of("tools"));
-    try (var files = Files.list(Path.of("tools"))) {
-      List<Path> toolTests =
-          files
-              .filter(path -> path.getFileName().toString().endsWith(".test.mjs"))
-              .map(Path::toAbsolutePath)
-              .sorted()
-              .toList();
-      if (!tools.equals(toolTests)) {
-        throw new AssertionError("tool directory omitted JavaScript tests: " + tools);
-      }
+    List<Path> toolTests =
+        Build.treePathsForTest(Path.of("tools"), 10_000).stream()
+            .filter(Files::isRegularFile)
+            .filter(path -> path.getFileName().toString().endsWith(".test.mjs"))
+            .map(Path::toAbsolutePath)
+            .sorted()
+            .toList();
+    if (toolTests.isEmpty() || !tools.equals(toolTests)) {
+      throw new AssertionError("tool directory omitted JavaScript tests: " + tools);
+    }
+    Path upload = Path.of(".claude/skills/file-upload/scripts/upload.test.mjs");
+    if (!Build.javascriptTestPathsForTest(List.of(upload.toString()))
+        .equals(List.of(upload.toAbsolutePath()))) {
+      throw new AssertionError("focused file-upload test was not selected");
     }
     if (!Build.javascriptTestPathsForTest(
             List.of("tests/tracker/usage.test.mjs", "./tests/tracker/usage.test.mjs"))
@@ -675,6 +679,9 @@ public final class BuildTest {
     } catch (IllegalArgumentException expectedFailure) {
       if (!expectedFailure.getMessage().contains("no tests found")) throw expectedFailure;
     }
+    expectFailure(
+        () -> Build.javascriptTestPathsForTest(List.of("tools/perf/missing.test.mjs")),
+        "path does not exist");
     expectFailure(
         () -> Build.javascriptTestPathsForTest(List.of("tests/tracker/missing.test.mjs")),
         "path does not exist");
