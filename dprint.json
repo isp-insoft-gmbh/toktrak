@@ -25,7 +25,7 @@
   "plugins": [
     "https://plugins.dprint.dev/markdown-0.31.1.wasm@6025e8b44d529ab34bbdaa6763d817920b516106c9ec99ded2b647bf3ff87f53",
     "https://plugins.dprint.dev/biome-0.16.2.wasm@e99715263f9a35ce9d25c14df908e321ece65c42bcd6c1aed42a5f70f5ecddda",
-    "https://plugins.dprint.dev/exec-0.9.1.json@8bf8497228c24dc7701493cdafd4179dfbcdddbee50a27a8da744ebcca1819e7",
+    "https://plugins.dprint.dev/exec-0.9.2.json@aba85731771fb0e5d19fd3ec7ef32017d32a1f0bceba9acd376fc2f73bede8eb",
     "https://plugins.dprint.dev/g-plane/pretty_yaml-v0.6.0.wasm@40a2fdda7040317eb1b23520f3a00769a5571eedb049c4ca9175c1b9eeba01ae",
     "https://plugins.dprint.dev/toml-0.11.3.wasm@7dc6be89a3ecdce3297c95d0ef49e5776426e092a73dc4669e225e60c2683510",
     "https://plugins.dprint.dev/g-plane/malva-v0.16.2.wasm@6664e89b8e1960252b4e7f1fbe3783380fbf354b35e531fd3fec47ba256c6ac8",
